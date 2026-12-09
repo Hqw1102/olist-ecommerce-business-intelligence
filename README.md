@@ -400,6 +400,7 @@ The model uses chronological train, validation and test periods rather than a ra
 - [Metric dictionary](docs/metric_dictionary.md)
 - [Business analysis report](docs/business_report.md)
 - [Delivery risk model card](docs/model_card.md)
+- [Portfolio interview guide](docs/portfolio_interview_guide.md)
 
 ## Roadmap
 
