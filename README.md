@@ -26,6 +26,19 @@ Power BI 初版文件：
 powerbi/olist_ecommerce_analytics.pbix
 ```
 
+![Current Power BI dashboard preview](powerbi/screenshots/00-dashboard-grid.png)
+
+> 截图对应当前 `v0.1-preview`。页面布局、指标口径和视觉细节仍会继续调整。
+
+Individual screenshots:
+
+- [经营总览](powerbi/screenshots/01-overview.png)
+- [客户价值](powerbi/screenshots/02-customers.png)
+- [商品与卖家](powerbi/screenshots/03-products-sellers.png)
+- [配送与满意度](powerbi/screenshots/04-delivery-satisfaction.png)
+- [支付方式](powerbi/screenshots/05-payments.png)
+- [PDF 导出](powerbi/olist_ecommerce_analytics.pdf)
+
 当前规划的正式页面：
 
 1. 经营总览
