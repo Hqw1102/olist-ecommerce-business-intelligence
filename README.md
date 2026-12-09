@@ -34,9 +34,11 @@ powerbi/olist_ecommerce_analytics.pbix
 4. 配送与满意度
 5. 支付方式
 
-延迟风险模型计划放在隐藏的“模型附录”页面中。
+当前 Power BI 不包含独立的延迟风险页面。模型结果保留在 Notebook、模型卡和 `reports/` 目录中，作为项目的技术附录。
 
 > 当前 PBIX 仍在迭代。看板截图、页面布局和最终 DAX 会在后续版本中补充和统一。
+
+详细页面、关系和验收清单见 [Power BI build guide](docs/powerbi_build_guide.md)。
 
 ## Key Findings
 
