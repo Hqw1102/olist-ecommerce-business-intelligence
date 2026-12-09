@@ -1,0 +1,10 @@
+﻿table_name,file_name,rows,size_mb
+dim_date,dim_date.parquet,1461,0.02
+dim_customer_profile,dim_customer_profile.parquet,93104,3.73
+dim_products,dim_products.parquet,32951,1.37
+dim_sellers,dim_sellers.parquet,3095,0.12
+dim_payment_type,dim_payment_type.parquet,5,0.0
+fact_orders,fact_orders.parquet,99441,18.61
+fact_order_items,fact_order_items.parquet,112650,16.29
+fact_payments,fact_payments.parquet,103886,10.52
+model_late_delivery_scores,model_late_delivery_scores.parquet,96203,10.58

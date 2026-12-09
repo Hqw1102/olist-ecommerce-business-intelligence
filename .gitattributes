@@ -1,0 +1,4 @@
+*.pbix -text
+*.parquet -text
+*.joblib -text
+*.cbm -text

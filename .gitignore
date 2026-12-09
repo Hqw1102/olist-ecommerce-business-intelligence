@@ -1,0 +1,32 @@
+# Python
+.venv/
+.tools/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Raw and generated data
+data/raw/
+data/olist.duckdb
+data/olist.duckdb.*
+data/powerbi/
+
+# Generated analysis outputs
+catboost_info/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
