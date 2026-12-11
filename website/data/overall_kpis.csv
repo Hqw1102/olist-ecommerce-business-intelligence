@@ -1,0 +1,2 @@
+﻿first_delivered_month,last_delivered_month,total_orders,delivered_orders,canceled_orders,delivered_order_rate,delivered_gmv,freight_revenue,average_order_value,delivered_customers,repeat_customers,repeat_customer_rate,average_review_score,low_review_rate,average_delivery_days,late_delivery_rate
+2017-01-01,2018-08-01,99092,96211.0,580.0,0.9709,13181027.13,2192092.88,137.0,93104,2789,0.02995574841037979,4.16,0.128,12.48,0.0679

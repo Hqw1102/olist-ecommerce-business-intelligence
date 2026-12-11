@@ -1,0 +1,5 @@
+﻿payment_type_code,payment_type_label,payment_records,payment_orders,payment_value,payment_share,average_order_payment,average_installments
+credit_card,信用卡,74376,74095,12063100.59,0.7845,162.81,3.5
+boleto,Boleto 票据,19140,19140,2762300.8,0.1797,144.32,1.0
+voucher,代金券,5473,3670,342294.66,0.0223,93.27,1.0
+debit_card,借记卡,1484,1483,208179.39,0.0135,140.38,1.0

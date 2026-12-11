@@ -53,6 +53,33 @@ Individual screenshots:
 
 详细页面、关系和验收清单见 [Power BI build guide](docs/powerbi_build_guide.md)。
 
+## Interactive Streamlit Website
+
+An interactive website is available in:
+
+```text
+website/app.py
+```
+
+The site includes:
+
+- Executive overview
+- Customer RFM value map
+- Product and seller structure
+- Delivery and satisfaction diagnostics
+- Payment behavior
+- Methodology and model notes
+
+Run locally:
+
+```powershell
+& ".\.venv\Scripts\python.exe" -m streamlit run website\app.py
+```
+
+The website reads small aggregated files from `website/data` and does not require the raw Olist CSV files or DuckDB database at runtime.
+
+For Streamlit Community Cloud, use `website/app.py` as the entry point.
+
 ## Key Findings
 
 ### Business Performance
@@ -414,6 +441,7 @@ The model uses chronological train, validation and test periods rather than a ra
 - [Business analysis report](docs/business_report.md)
 - [Delivery risk model card](docs/model_card.md)
 - [Portfolio interview guide](docs/portfolio_interview_guide.md)
+- [Streamlit website](website/app.py)
 
 ## Roadmap
 
@@ -444,7 +472,7 @@ The model uses chronological train, validation and test periods rather than a ra
 
 - Final README and screenshots
 - Reproducible pipeline
-- Optional Streamlit web application
+- Streamlit web application
 - Resume and interview talking points
 
 ## License and Attribution

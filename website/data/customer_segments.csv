@@ -1,0 +1,9 @@
+﻿segment_priority,rfm_segment,recommended_action,customers,customer_share,segment_gmv,gmv_share,average_frequency,average_recency_days,average_customer_gmv,repeat_customer_rate,average_review_score,average_low_review_rate,average_late_delivery_rate,average_category_count
+1,Champions,维护关系，促进复购和转介绍,51,0.0005,29484.35,0.0022,3.73,45.6,578.12,1.0,4.53,0.0595,0.031,2.41
+2,Loyal / potential loyal,交叉销售，提高购买频次和客单价,1166,0.0125,299091.68,0.0227,2.08,93.4,256.51,1.0,4.26,0.1107,0.0595,1.67
+3,High-value new,重点承接新客，推动第二次购买,14592,0.1567,3907548.84,0.2965,1.0,94.2,267.79,0.0,4.14,0.1375,0.0692,1.02
+4,Recent promising,低成本培育，第二次购买是关键,10699,0.1149,592221.28,0.0449,1.0,45.1,55.35,0.0,4.33,0.0915,0.0372,1.0
+5,Needs attention,针对性召回，并观察近期活跃度,11274,0.1211,631975.86,0.0479,1.0,136.8,56.06,0.0,4.14,0.1289,0.0917,1.01
+6,At-risk repeat,高优先流失预警和复购激励,1572,0.0169,396779.01,0.0301,2.08,321.5,252.4,1.0,4.15,0.1321,0.058,1.55
+7,Dormant high-value,一对一精准召回，优先调查流失原因,20307,0.2181,5455621.8,0.4139,1.0,337.1,268.66,0.0,4.06,0.1531,0.079,1.01
+8,Dormant low-value,低成本批量唤醒，严格控制营销成本,33443,0.3592,1868304.31,0.1417,1.0,338.5,55.87,0.0,4.16,0.1216,0.0641,1.0
