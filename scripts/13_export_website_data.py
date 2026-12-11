@@ -316,4 +316,44 @@ for source_name, target_name in [
         )
         print(f"{target_name:<36} copied")
 
+order_agent_path = OUTPUT_DIR / "order_agent.parquet"
+connection = duckdb.connect(str(DB_PATH), read_only=True)
+connection.execute(
+    f"""
+    COPY (
+        SELECT
+            o.order_id,
+            o.purchase_date,
+            o.order_status,
+            o.customer_state,
+            o.gmv,
+            o.freight_total,
+            o.item_lines,
+            o.review_score,
+            ROUND(o.delivery_days, 2) AS delivery_days,
+            o.estimated_delivery_days,
+            o.delivery_vs_estimate_days,
+            o.is_late,
+            s.dominant_seller_state,
+            s.dominant_product_category,
+            s.route_late_rate_90d,
+            s.seller_late_rate_90d,
+            s.customer_seller_distance_km,
+            s.risk_band,
+            s.risk_percentile,
+            s.primary_risk_reason
+        FROM fact_orders AS o
+        LEFT JOIN model_late_delivery_scores AS s
+            ON o.order_id = s.order_id
+        WHERE o.is_delivered = 1
+          AND o.order_month BETWEEN
+              DATE '2017-01-01' AND DATE '2018-08-01'
+    )
+    TO '{order_agent_path.as_posix()}'
+    (FORMAT PARQUET)
+    """
+)
+connection.close()
+print(f"{'order_agent.parquet':<36} exported")
+
 print(f"\nWebsite data written to: {OUTPUT_DIR.resolve()}")
