@@ -235,8 +235,13 @@ def get_state_performance(
     state: str,
     sort_by: str = "late_rate",
     top_n: int = 10,
+    min_orders: int = 0,
 ) -> dict[str, Any]:
     top_n = clamp_integer(top_n)
+    try:
+        min_orders = max(int(min_orders), 0)
+    except (TypeError, ValueError):
+        min_orders = 0
     sort_key = STATE_SORT_COLUMNS.get(str(sort_by).strip().lower())
     if sort_key is None:
         return error(
@@ -247,7 +252,10 @@ def get_state_performance(
 
     frame = read_csv("state_performance.csv").copy()
     state_text = str(state).strip().upper()
-    if state_text not in {"ALL", "全部", "全部州"}:
+    is_all_states = state_text in {"ALL", "全部", "全部州"}
+    if is_all_states:
+        frame = frame[frame["delivered_orders"] >= min_orders]
+    else:
         frame = frame[frame["customer_state"] == state_text]
         if frame.empty:
             return error(
@@ -275,6 +283,11 @@ def get_state_performance(
         notes=[
             "州级指标使用客户收货州。",
             "低订单量州的比率可能波动较大。",
+            (
+                f"本次排名只比较至少 {min_orders:,} 单的州。"
+                if is_all_states and min_orders > 0
+                else "本次未设置州级最小订单量门槛。"
+            ),
         ],
     )
 
@@ -322,6 +335,34 @@ def get_payment_performance(payment_type: str) -> dict[str, Any]:
         notes=[
             "仅统计已送达订单。",
             "支付金额包含商品金额和运费，不等同于 GMV。",
+        ],
+    )
+
+
+def get_delivery_bucket_impact() -> dict[str, Any]:
+    frame = read_csv("delivery_sla_impact.csv").copy()
+    labels = {
+        "0 On time or early": "按时或提前",
+        "1 Late 1-3 days": "延迟 1-3 天",
+        "2 Late 4-7 days": "延迟 4-7 天",
+        "3 Late 8+ days": "延迟 8 天以上",
+    }
+    frame["delivery_label"] = frame["delivery_status"].map(labels)
+    columns = [
+        "delivery_label",
+        "delivered_orders",
+        "order_share",
+        "average_review_score",
+        "low_review_rate",
+    ]
+    return result(
+        "get_delivery_bucket_impact",
+        "不同延迟时长的评价影响",
+        frame[columns],
+        display_hint="bar",
+        notes=[
+            "该结果展示关联关系，不代表严格的因果关系。",
+            "低分指 1-2 星。",
         ],
     )
 
@@ -439,6 +480,7 @@ TOOL_FUNCTIONS = {
     "get_category_performance": get_category_performance,
     "get_state_performance": get_state_performance,
     "get_payment_performance": get_payment_performance,
+    "get_delivery_bucket_impact": get_delivery_bucket_impact,
     "get_top_sellers": get_top_sellers,
     "get_order_by_id": get_order_by_id,
     "get_model_summary": get_model_summary,
@@ -523,6 +565,14 @@ TOOL_SPECS = [
                     "maximum": 20,
                     "description": "Maximum number of rows.",
                 },
+                "min_orders": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": (
+                        "Minimum delivered orders required when ranking "
+                        "states. Use 0 for no threshold."
+                    ),
+                },
             }
         ),
     },
@@ -573,6 +623,16 @@ TOOL_SPECS = [
                 }
             }
         ),
+    },
+    {
+        "type": "function",
+        "name": "get_delivery_bucket_impact",
+        "description": (
+            "Return order counts, average review scores and low-review "
+            "rates by delivery delay bucket."
+        ),
+        "strict": True,
+        "parameters": object_schema({}),
     },
     {
         "type": "function",
@@ -651,7 +711,12 @@ if __name__ == "__main__":
         ),
         (
             "get_state_performance",
-            {"state": "all", "sort_by": "late_rate", "top_n": 5},
+            {
+                "state": "all",
+                "sort_by": "late_rate",
+                "top_n": 5,
+                "min_orders": 500,
+            },
         ),
         ("get_payment_performance", {"payment_type": "all"}),
         (

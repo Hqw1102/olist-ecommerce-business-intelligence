@@ -5,6 +5,7 @@ Interactive Streamlit version of the Olist ecommerce analytics project.
 ## Pages
 
 - Executive overview
+- Ask Olist natural-language analytics
 - Customer RFM segments
 - Product and seller structure
 - Delivery and satisfaction
@@ -20,6 +21,33 @@ From the project root:
 ```
 
 The app reads small aggregated CSV files from `website/data`.
+
+## Ask Olist
+
+The current release includes a deterministic no-key fallback:
+
+```text
+question
+-> local intent recognition
+-> fixed read-only analytics tool
+-> concise answer
+-> chart or table evidence
+```
+
+It supports overall KPIs, monthly metrics, customer segments, categories,
+sellers, state delivery performance, payment methods, delay buckets, model
+summary questions, and exact 32-character order-ID lookup.
+
+The fallback never executes arbitrary SQL and never invents a metric. When a
+question is unsupported, it explains the current scope and returns example
+questions. API-key based LLM understanding can be added later without changing
+the analytics tools.
+
+Run the automated checks:
+
+```powershell
+& ".\.venv\Scripts\python.exe" -m unittest discover -s tests -v
+```
 
 Regenerate them from DuckDB:
 

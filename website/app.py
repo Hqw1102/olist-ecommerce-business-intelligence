@@ -1,5 +1,6 @@
 from html import escape
 from pathlib import Path
+import sys
 
 import pandas as pd
 import plotly.express as px
@@ -12,6 +13,11 @@ PROJECT_ROOT = APP_DIR.parent
 DATA_DIR = APP_DIR / "data"
 ASSETS_DIR = APP_DIR / "assets"
 PDF_PATH = PROJECT_ROOT / "powerbi/olist_ecommerce_analytics.pdf"
+
+if str(APP_DIR) not in sys.path:
+    sys.path.insert(0, str(APP_DIR))
+
+from agent_fallback import SUPPORTED_EXAMPLES, answer_without_llm
 
 COLORS = {
     "teal": "#0F766E",
@@ -179,6 +185,433 @@ def monthly_kpis_frame() -> pd.DataFrame:
     frame = read_csv("monthly_kpis.csv")
     frame["order_month"] = pd.to_datetime(frame["order_month"])
     return frame
+
+
+AGENT_KPI_LABELS = {
+    "delivered_gmv": "已送达 GMV",
+    "delivered_orders": "已送达订单",
+    "delivered_customers": "已送达客户",
+    "repeat_customers": "复购客户",
+    "repeat_customer_rate": "复购客户率",
+    "average_order_value": "平均客单价",
+    "average_review_score": "平均评价分数",
+    "low_review_rate": "低分评价率",
+    "average_delivery_days": "平均配送天数",
+    "late_delivery_rate": "延迟送达率",
+    "test_orders": "测试订单",
+    "test_late_rate": "测试集延迟率",
+    "roc_auc": "ROC-AUC",
+    "pr_auc": "PR-AUC",
+    "top10_recall": "Top 10% Recall",
+    "top10_precision": "Top 10% Precision",
+    "top10_lift": "Top 10% Lift",
+}
+
+AGENT_COLUMN_LABELS = {
+    "order_month": "月份",
+    "delivery_label": "配送状态",
+    "delivery_status": "配送状态",
+    "product_category": "品类",
+    "seller_short_id": "卖家",
+    "seller_state": "卖家州",
+    "customer_state": "客户州",
+    "dominant_seller_state": "主要卖家州",
+    "dominant_product_category": "主要品类",
+    "payment_type_code": "支付方式代码",
+    "payment_type_label": "支付方式",
+    "delivered_orders": "已送达订单",
+    "delivered_customers": "已送达客户",
+    "item_lines": "商品行数",
+    "seller_count": "卖家数",
+    "active_products": "在售商品数",
+    "delivered_gmv": "已送达 GMV",
+    "gmv_per_order": "每单 GMV",
+    "gmv_share": "GMV 占比",
+    "average_order_value": "平均客单价",
+    "average_delivery_days": "平均配送天数",
+    "late_delivery_rate": "延迟率",
+    "average_review_score": "平均评价分数",
+    "low_review_rate": "低分率",
+    "order_share": "订单占比",
+    "payment_records": "支付记录",
+    "payment_orders": "支付订单",
+    "payment_value": "支付金额",
+    "payment_share": "支付金额占比",
+    "average_order_payment": "平均每单支付",
+    "average_installments": "平均分期数",
+    "rfm_segment": "客户分层",
+    "customers": "客户数",
+    "customer_share": "客户占比",
+    "segment_gmv": "历史 GMV",
+    "average_frequency": "平均购买次数",
+    "average_recency_days": "平均 Recency（天）",
+    "average_customer_gmv": "平均客户 GMV",
+    "repeat_customer_rate": "复购率",
+    "recommended_action": "推荐动作",
+    "order_id": "订单 ID",
+    "purchase_date": "购买日期",
+    "order_status": "订单状态",
+    "gmv": "商品 GMV",
+    "freight_total": "运费",
+    "review_score": "评价分数",
+    "delivery_days": "实际配送天数",
+    "estimated_delivery_days": "预计配送天数",
+    "delivery_vs_estimate_days": "相对预计差异",
+    "is_late": "是否延迟",
+    "risk_band": "风险等级",
+    "risk_percentile": "风险分位",
+    "primary_risk_reason": "主要风险因素",
+}
+
+AGENT_MONEY_COLUMNS = {
+    "delivered_gmv",
+    "gmv_per_order",
+    "average_order_value",
+    "segment_gmv",
+    "average_customer_gmv",
+    "payment_value",
+    "average_order_payment",
+    "gmv",
+    "freight_total",
+}
+
+AGENT_RATE_COLUMNS = {
+    "gmv_share",
+    "late_delivery_rate",
+    "low_review_rate",
+    "order_share",
+    "payment_share",
+    "customer_share",
+    "repeat_customer_rate",
+    "test_late_rate",
+}
+
+
+def format_agent_kpi(key: str, value: float) -> str:
+    if key in {
+        "delivered_gmv",
+        "average_order_value",
+    }:
+        return brl(value, compact=key == "delivered_gmv")
+    if key in {
+        "repeat_customer_rate",
+        "low_review_rate",
+        "late_delivery_rate",
+        "test_late_rate",
+        "top10_recall",
+        "top10_precision",
+    }:
+        return pct(value)
+    if key == "average_delivery_days":
+        return f"{value:.2f} 天"
+    if key in {"roc_auc", "pr_auc", "top10_lift", "average_review_score"}:
+        return f"{value:.3f}"
+    return integer(value)
+
+
+def render_agent_kpis(rows: list[dict]) -> None:
+    items = []
+    for row in rows[:10]:
+        key = str(row.get("metric", next(iter(row), "")))
+        value = row.get("value", next(iter(row.values()), 0))
+        if key in AGENT_KPI_LABELS:
+            try:
+                formatted = format_agent_kpi(key, float(value))
+            except (TypeError, ValueError):
+                formatted = str(value)
+            items.append((AGENT_KPI_LABELS[key], formatted, "问答工具返回"))
+    if items:
+        render_kpis(items)
+
+
+def agent_table(rows: list[dict]) -> pd.DataFrame:
+    display = pd.DataFrame(rows)
+    if display.empty:
+        return display
+
+    if "rfm_segment" in display.columns:
+        display["rfm_segment"] = display["rfm_segment"].replace(SEGMENT_LABELS)
+    for column in [column for column in AGENT_RATE_COLUMNS if column in display]:
+        display[column] = pd.to_numeric(display[column], errors="coerce") * 100
+    return display.rename(columns=AGENT_COLUMN_LABELS)
+
+
+def render_agent_table(rows: list[dict]) -> None:
+    display = agent_table(rows)
+    if display.empty:
+        st.info("工具没有返回可展示的记录。")
+        return
+
+    column_config = {}
+    for source_column, label in AGENT_COLUMN_LABELS.items():
+        if label not in display.columns:
+            continue
+        if source_column in AGENT_MONEY_COLUMNS:
+            column_config[label] = st.column_config.NumberColumn(
+                format="R$ %.2f"
+            )
+        elif source_column in AGENT_RATE_COLUMNS:
+            column_config[label] = st.column_config.ProgressColumn(
+                min_value=0,
+                max_value=100,
+                format="%.1f%%",
+            )
+
+    st.dataframe(
+        display,
+        hide_index=True,
+        width="stretch",
+        column_config=column_config,
+    )
+
+
+def render_agent_chart(tool_result: dict) -> None:
+    rows = tool_result.get("rows") or []
+    display_hint = tool_result.get("display_hint")
+    if not rows:
+        return
+
+    frame = pd.DataFrame(rows)
+    if display_hint == "line" and {"order_month"}.issubset(frame.columns):
+        value_column = next(
+            (
+                column
+                for column in frame.columns
+                if column != "order_month"
+                and pd.api.types.is_numeric_dtype(frame[column])
+            ),
+            None,
+        )
+        if value_column:
+            frame["order_month"] = pd.to_datetime(frame["order_month"])
+            figure = go.Figure(
+                go.Scatter(
+                    x=frame["order_month"],
+                    y=frame[value_column],
+                    mode="lines+markers",
+                    line=dict(color=COLORS["teal"], width=3),
+                    marker=dict(size=5),
+                    fill="tozeroy",
+                    fillcolor="rgba(15,118,110,0.08)",
+                    hovertemplate=(
+                        "%{x|%Y-%m}<br>"
+                        + escape(str(value_column))
+                        + "：%{y:,.4g}<extra></extra>"
+                    ),
+                )
+            )
+            st.plotly_chart(
+                polish_figure(figure, height=330),
+                width="stretch",
+                config={"displayModeBar": False},
+            )
+            return
+
+    if display_hint == "bar":
+        if "delivery_label" in frame.columns:
+            figure = px.bar(
+                frame,
+                x="delivery_label",
+                y="low_review_rate",
+                color="delivery_label",
+                color_discrete_sequence=[
+                    COLORS["teal"],
+                    COLORS["amber"],
+                    COLORS["coral"],
+                    "#B85A52",
+                ],
+                labels={
+                    "delivery_label": "",
+                    "low_review_rate": "低分率",
+                },
+            )
+            figure.update_yaxes(tickformat=".0%")
+            figure.update_traces(
+                texttemplate="%{y:.1%}",
+                textposition="outside",
+                hovertemplate="%{x}<br>低分率：%{y:.1%}<extra></extra>",
+            )
+        elif {"product_category", "delivered_gmv"}.issubset(frame.columns):
+            figure = px.bar(
+                frame.sort_values("delivered_gmv"),
+                x="delivered_gmv",
+                y="product_category",
+                orientation="h",
+                color_discrete_sequence=[COLORS["teal"]],
+                labels={
+                    "delivered_gmv": "已送达 GMV",
+                    "product_category": "",
+                },
+            )
+            figure.update_xaxes(tickprefix="R$ ", tickformat="~s")
+            figure.update_traces(
+                hovertemplate="%{y}<br>GMV：R$ %{x:,.0f}<extra></extra>"
+            )
+        else:
+            render_agent_table(rows)
+            return
+        st.plotly_chart(
+            polish_figure(figure, height=360),
+            width="stretch",
+            config={"displayModeBar": False},
+        )
+        return
+
+
+def render_agent_evidence(tool_result: dict | None) -> None:
+    if not tool_result:
+        return
+    if not tool_result.get("ok"):
+        st.error(tool_result.get("error", "工具执行失败。"))
+        return
+
+    display_hint = tool_result.get("display_hint")
+    rows = tool_result.get("rows") or []
+    if display_hint == "kpi":
+        render_agent_kpis(rows)
+    elif display_hint in {"line", "bar"}:
+        render_agent_chart(tool_result)
+        with st.expander("查看明细数据", expanded=False):
+            render_agent_table(rows)
+    elif display_hint == "order":
+        render_agent_order(row for row in rows[:1])
+    else:
+        render_agent_table(rows)
+
+    if tool_result.get("notes"):
+        st.caption(" · ".join(tool_result["notes"]))
+
+
+def render_agent_order(rows) -> None:
+    row = next(iter(rows), None)
+    if not row:
+        return
+    late_label = "延迟" if row.get("is_late") == 1 else "未延迟"
+    render_kpis(
+        [
+            ("商品 GMV", brl(row["gmv"], compact=False), "不含运费"),
+            ("实际配送", f"{row['delivery_days']:.0f} 天", late_label),
+            ("风险等级", str(row.get("risk_band") or "无评分"), "模型仅用于排序"),
+        ]
+    )
+    render_agent_table([row])
+
+
+def submit_agent_question(question: str) -> None:
+    cleaned = question.strip()
+    if not cleaned:
+        return
+    response = answer_without_llm(cleaned)
+    messages = st.session_state.setdefault("ask_olist_messages", [])
+    messages.append({"question": cleaned, "response": response})
+    st.session_state["ask_olist_messages"] = messages[-8:]
+
+
+def page_ask_olist() -> None:
+    page_intro(
+        "Ask Olist",
+        "用自然语言查询经营指标、客户分层、品类、卖家、配送问题和指定订单。",
+    )
+
+    status_left, status_right = st.columns([4.2, 1])
+    with status_left:
+        st.markdown(
+            """
+            <div class="olist-agent-status">
+              <span class="olist-agent-dot"></span>
+              <strong>无 Key 回退模式</strong>
+              <span>本地意图识别 + 固定只读工具 + 可追溯结果</span>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with status_right:
+        if st.button("清空对话", width="stretch"):
+            st.session_state["ask_olist_messages"] = []
+
+    section_title("可以直接问")
+    quick_questions = SUPPORTED_EXAMPLES[:6]
+    columns = st.columns(3)
+    for index, question in enumerate(quick_questions):
+        with columns[index % 3]:
+            if st.button(
+                question,
+                key=f"agent_quick_{index}",
+                width="stretch",
+            ):
+                submit_agent_question(question)
+
+    with st.form("ask_olist_form", clear_on_submit=True):
+        question = st.text_input(
+            "问题",
+            placeholder=(
+                "例如：RJ 的配送表现怎么样？"
+                "或输入完整 32 位订单 ID"
+            ),
+            label_visibility="collapsed",
+        )
+        submitted = st.form_submit_button(
+            "发送问题",
+            type="primary",
+            width="stretch",
+        )
+    if submitted:
+        if question.strip():
+            submit_agent_question(question)
+        else:
+            st.warning("请先输入一个问题。")
+
+    messages = st.session_state.get("ask_olist_messages", [])
+    if not messages:
+        st.markdown(
+            """
+            <div class="olist-agent-empty">
+              <strong>从上面的示例开始。</strong><br>
+              回退层只回答有数据支撑的问题。遇到不支持的问题，它会明确说明，
+              不会为了“像 AI”而编造答案。
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+        return
+
+    section_title("对话与依据")
+    for index, message in enumerate(messages):
+        response = message["response"]
+        st.markdown(
+            (
+                '<div class="olist-agent-question">'
+                f'<span>你问</span>{escape(message["question"])}'
+                "</div>"
+            ),
+            unsafe_allow_html=True,
+        )
+        st.markdown(
+            (
+                '<div class="olist-agent-answer">'
+                '<div class="olist-agent-answer-label">Ask Olist</div>'
+                f"<p>{escape(response['answer'])}</p>"
+                "</div>"
+            ),
+            unsafe_allow_html=True,
+        )
+
+        tool_result = response.get("tool_result")
+        if tool_result:
+            with st.expander(
+                "查看支撑数据",
+                expanded=index == len(messages) - 1,
+            ):
+                render_agent_evidence(tool_result)
+                st.caption(
+                    f"数据工具：{tool_result.get('tool', 'unknown')} · "
+                    f"返回 {tool_result.get('row_count', 0)} 行"
+                )
+        elif response.get("intent") == "unsupported":
+            st.info(
+                "可尝试："
+                + "、".join(response.get("suggestions", SUPPORTED_EXAMPLES))
+            )
 
 
 def page_overview() -> None:
@@ -1045,6 +1478,7 @@ with st.sidebar:
         "页面",
         [
             "经营总览",
+            "Ask Olist",
             "客户价值",
             "商品与卖家",
             "配送与满意度",
@@ -1068,6 +1502,8 @@ with st.sidebar:
 
 if page == "经营总览":
     page_overview()
+elif page == "Ask Olist":
+    page_ask_olist()
 elif page == "客户价值":
     page_customers()
 elif page == "商品与卖家":

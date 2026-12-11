@@ -64,6 +64,7 @@ website/app.py
 The site includes:
 
 - Executive overview
+- Ask Olist natural-language analytics
 - Customer RFM value map
 - Product and seller structure
 - Delivery and satisfaction diagnostics
@@ -79,6 +80,30 @@ Run locally:
 The website reads small aggregated files from `website/data` and does not require the raw Olist CSV files or DuckDB database at runtime.
 
 For Streamlit Community Cloud, use `website/app.py` as the entry point.
+
+### Ask Olist No-Key Fallback
+
+The website currently includes a deterministic local fallback, so the Agent page
+works without an API key:
+
+```text
+natural-language question
+-> local intent recognition
+-> fixed read-only analytics tool
+-> concise answer
+-> chart or table evidence
+```
+
+Supported areas include overall KPIs, monthly metrics, customer segments,
+categories, sellers, state delivery performance, payment methods, delivery
+buckets, model limitations, and exact 32-character order-ID lookup. The fallback
+does not execute arbitrary SQL and does not generate unsupported numbers.
+
+Run the automated checks:
+
+```powershell
+& ".\.venv\Scripts\python.exe" -m unittest discover -s tests -v
+```
 
 ## Key Findings
 
